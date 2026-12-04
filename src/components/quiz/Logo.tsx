@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
-export default function Logo({ size = 'sm' }: { size?: 'sm' | 'md' }) {
-  const width = size === 'md' ? 108 : 52;
+export default function Logo({ size = 'sm', width: customWidth }: { size?: 'sm' | 'md'; width?: number }) {
+  const width = customWidth ?? (size === 'md' ? 108 : 52);
 
   return (
     <Image

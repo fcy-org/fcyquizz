@@ -15,7 +15,11 @@ export interface WelcomeCopy {
   stripHighlight?: string;
   badge: string;
   headline: string;
+  /** Trechos da headline destacados com faixa vermelha, na ordem em que aparecem. */
+  headlineHighlights?: string[];
   subheadline: string;
+  /** Trecho da subheadline em negrito. */
+  subheadlineBold?: string;
   bullets: { icon: LucideIcon; label: string }[];
   cta: string;
   footer: string;
@@ -43,9 +47,11 @@ export const V32_COPY: WelcomeCopy = {
   stripHighlight: 'MAIS DE R$ 100.000,00 REAIS POR MÊS',
   badge: 'Agende uma reunião comercial',
   headline:
-    'Gere novas oportunidades de venda para sua distribuidora ou indústria, sem depender apenas dos representantes comerciais.',
+    'Gere novas oportunidades de venda para sua distribuidora ou indústria, sem depender dos representantes comerciais.',
+  headlineHighlights: ['Gere novas oportunidades', 'sem depender dos representantes comerciais'],
   subheadline:
     'Através do Método CODE, implementamos um funil de aquisição que capta lojistas e distribuidores qualificados e com interesse real nos seus produtos, gerando novas oportunidades para seu time de vendas interno.',
+  subheadlineBold: 'time de vendas interno',
   bullets: [
     { icon: UserPlus, label: 'Captação de novos compradores' },
     { icon: Target, label: 'Canal próprio de aquisição' },
