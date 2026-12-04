@@ -12,6 +12,7 @@ const BACKUP_URL = 'https://backup.example.test/leads';
 const UMBRELLA_URL = 'https://crm-api.umbrellaecosystem.com.br/api/v1/webhooks/in/1346fc95-7387-4c0d-beff-c55dc1ffd752';
 const UMBRELLA_EXTRA_URL = 'https://crm-api.umbrellaecosystem.com.br/api/v1/webhooks/in/test-extra-webhook';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzhbtWJlzQDEH6U9uPRJpCtcyUhahPJbv6QNtR_EW0dKRKxAXWlEMqP0oEX8p7fWwvfvg/exec';
+const FONIL_URL = 'https://crm.fonilgroup.com.br/api/webhooks/leads/cmpylrvkv000376i6bzhsl1lo';
 const payload = {
   event_id: 'test-lead-event',
   nome_completo: 'Test Lead',
@@ -50,7 +51,7 @@ function loadModule(relativePath, globals) {
   return compiledModule.exports;
 }
 
-function harness({ crm, backup, umbrella, umbrellaExtra, sheet, meta, apiResponse, pixel, missingPixel = false, env = {}, requestHeaders = {} } = {}) {
+function harness({ crm, backup, umbrella, umbrellaExtra, sheet, fonil, meta, apiResponse, pixel, missingPixel = false, env = {}, requestHeaders = {} } = {}) {
   const pixelCalls = [];
   const webhookCalls = [];
   const apiResponses = [];
@@ -76,6 +77,7 @@ function harness({ crm, backup, umbrella, umbrellaExtra, sheet, meta, apiRespons
       if (url === UMBRELLA_URL) return umbrella ? umbrella() : Response.json({ success: true });
       if (url === UMBRELLA_EXTRA_URL) return umbrellaExtra ? umbrellaExtra() : Response.json({ success: true });
       if (url === SHEET_URL) return sheet ? sheet() : new Response('OK');
+      if (url === FONIL_URL) return fonil ? fonil() : Response.json({ ok: true, action: 'created' });
       throw new Error(`Unexpected request: ${url}`);
     },
   });
@@ -276,7 +278,7 @@ test('Umbrella is the primary CRM when WEBHOOK_LEADS_URL is not set', async () =
     const h = harness({ env: { WEBHOOK_LEADS_URL: leadsUrl, WEBHOOK_SUPABASE_URL: undefined } });
     await h.submitLead(payload);
     assert.equal(h.apiResponses[0].status, 200);
-    assert.deepEqual(h.webhookCalls.map(c => c.url), [UMBRELLA_URL, UMBRELLA_EXTRA_URL, SHEET_URL]);
+    assert.deepEqual(h.webhookCalls.map(c => c.url), [UMBRELLA_URL, UMBRELLA_EXTRA_URL, SHEET_URL, FONIL_URL]);
     assert.equal(h.pixelCalls.length, 1);
     assert.equal(h.metaCalls.length, 1);
   }
@@ -360,6 +362,33 @@ test('Failure of the Google Sheet mirror does not block the lead', async () => {
     () => { throw new Error('Sheet unavailable'); },
   ]) {
     const h = harness({ sheet });
+    await h.submitLead(payload);
+    assert.equal(h.apiResponses[0].status, 200);
+    assert.equal(h.pixelCalls.length, 1);
+  }
+});
+
+test('The Fonil CRM receives every lead, with the ICP level in the notes instead of the pipeline stage', async () => {
+  const h = harness();
+  await h.submitLead({ ...payload, nivel_qualificacao: 'ICP Forte - Pronta para um Novo Canal', segmento: 'Distribuidora' });
+  const call = h.webhookCalls.find(c => c.url === FONIL_URL);
+  assert.equal(call.payload.phone, payload.whatsapp_limpo);
+  assert.equal(call.payload.name, payload.nome_completo);
+  assert.equal(call.payload.city, payload.cidade);
+  assert.equal(call.payload.state, payload.estado);
+  assert.equal(call.payload.segmento, 'Distribuidora');
+  assert.equal(call.payload.utm_source, payload.utm_source);
+  assert.equal(call.payload.nivel_qualificacao, 'ICP Forte - Pronta para um Novo Canal');
+  assert.equal(call.payload.pipeline_stage, undefined);
+  assert.equal(call.payload.browserEventId, undefined);
+});
+
+test('Failure of the Fonil CRM does not block the lead', async () => {
+  for (const fonil of [
+    () => new Response('Error', { status: 500 }),
+    () => { throw new Error('Fonil CRM unavailable'); },
+  ]) {
+    const h = harness({ fonil });
     await h.submitLead(payload);
     assert.equal(h.apiResponses[0].status, 200);
     assert.equal(h.pixelCalls.length, 1);
