@@ -3,10 +3,26 @@
 import QuizButton from "../QuizButton";
 import Logo from "../Logo";
 import { ORIGINAL_COPY, type WelcomeCopy } from "@/lib/welcome-variants";
+import { Fragment, type ReactNode } from "react";
 
 interface Props {
   onStart: () => void;
   copy?: WelcomeCopy;
+}
+
+/** Envolve a primeira ocorrência de cada trecho de `parts` em `text` com `wrap`, na ordem. */
+function emphasize(text: string, parts: string | string[] | undefined, wrap: (s: string) => ReactNode): ReactNode {
+  const list = parts === undefined ? [] : Array.isArray(parts) ? parts : [parts];
+  const out: ReactNode[] = [];
+  let rest = text;
+  list.forEach((part, k) => {
+    const i = rest.indexOf(part);
+    if (!part || i < 0) return;
+    out.push(rest.slice(0, i), <Fragment key={k}>{wrap(part)}</Fragment>);
+    rest = rest.slice(i + part.length);
+  });
+  out.push(rest);
+  return out;
 }
 
 export default function Screen0Welcome({ onStart, copy = ORIGINAL_COPY }: Props) {
@@ -49,7 +65,7 @@ export default function Screen0Welcome({ onStart, copy = ORIGINAL_COPY }: Props)
 
       {/* Logo */}
       <div className="flex justify-center mb-auto pt-8">
-        <Logo size="md" />
+        <Logo size="md" width={88} />
       </div>
 
       {/* Main content */}
@@ -70,14 +86,23 @@ export default function Screen0Welcome({ onStart, copy = ORIGINAL_COPY }: Props)
           className={`${longHeadline ? "text-2xl md:text-3xl" : "text-3xl"} font-bold leading-tight tracking-tight`}
           style={{ color: "var(--color-text)" }}
         >
-          {copy.headline}
+          {emphasize(copy.headline, copy.headlineHighlights, (s) => (
+            <span
+              className="px-2 rounded-lg [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+              style={{ backgroundColor: "var(--color-accent)", color: "#000000" }}
+            >
+              {s}
+            </span>
+          ))}
         </h1>
 
         <p
           className={`text-base leading-relaxed ${copy.subheadline.length > 120 ? "max-w-lg" : "max-w-sm"}`}
-          style={{ color: "var(--color-text-secondary)" }}
+          style={{ color: "#D2D2D2" }}
         >
-          {copy.subheadline}
+          {emphasize(copy.subheadline, copy.subheadlineBold, (s) => (
+            <strong className="font-bold text-white">{s}</strong>
+          ))}
         </p>
 
         {/* Features */}

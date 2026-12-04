@@ -15,7 +15,11 @@ export interface WelcomeCopy {
   stripHighlight?: string;
   badge: string;
   headline: string;
+  /** Trechos da headline destacados com faixa vermelha, na ordem em que aparecem. */
+  headlineHighlights?: string[];
   subheadline: string;
+  /** Trecho da subheadline em negrito. */
+  subheadlineBold?: string;
   bullets: { icon: LucideIcon; label: string }[];
   cta: string;
   footer: string;
@@ -43,6 +47,7 @@ export const V31_COPY: WelcomeCopy = {
   badge: 'Fale com nosso time comercial',
   headline:
     'Faça novos compradores procurarem sua distribuidora ou indústria interessados em comprar seus produtos, sem depender de representantes comerciais',
+  headlineHighlights: ['Faça novos compradores', 'sem depender'],
   subheadline:
     'Implementamos um funil de aquisição através de anúncios na internet para atrair lojistas e distribuidores interessados nos seus produtos diretamente para o WhatsApp do seu time de vendas.',
   bullets: [
