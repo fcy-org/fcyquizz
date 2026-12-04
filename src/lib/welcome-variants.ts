@@ -16,7 +16,11 @@ export interface WelcomeCopy {
   stripHighlight?: string;
   badge: string;
   headline: string;
+  /** Trechos da headline destacados com faixa vermelha, na ordem em que aparecem. */
+  headlineHighlights?: string[];
   subheadline: string;
+  /** Trecho da subheadline em negrito. */
+  subheadlineBold?: string;
   bullets: { icon: LucideIcon; label: string }[];
   cta: string;
   footer: string;
@@ -43,9 +47,10 @@ export const V33_COPY: WelcomeCopy = {
   strip: 'EXCLUSIVO PARA DISTRIBUIDORAS E INDÚSTRIAS COM TIME DE VENDAS INTERNO',
   badge: 'Estruturação comercial B2B',
   headline:
-    'Tenha uma estrutura de captação de novos compradores integrada ao time de vendas interno da sua distribuidora ou indústria em 30 dias. Sem depender de representantes comerciais ou lista de prospecção',
+    'Tenha uma estrutura de captação de novos compradores integrada ao time de vendas interno da sua distribuidora ou indústria em 30 dias.',
+  headlineHighlights: ['Tenha uma estrutura', 'distribuidora ou indústria'],
   subheadline:
-    'Utilizando nossa metodologia, geramos lojistas e distribuidores interessados nos seus produtos, sem depender de lista de prospecção ou representantes comerciais. Em 30 dias estruturamos todo processo e disponibilizamos uma ferramenta de CRM própria para potencializar o time de vendas interno que sua empresa já possui.',
+    'Utilizando nossa metodologia, geramos lojistas e distribuidores interessados nos seus produtos, sem depender de lista de prospecção ou representantes comerciais. Em 30 dias estruturamos todo processo para o time de vendas interno que sua empresa já possui.',
   bullets: [
     { icon: Users, label: 'Aumento da Base de Clientes' },
     { icon: LayoutDashboard, label: 'Implementação de CRM' },
