@@ -104,7 +104,7 @@ export default function RootLayout({
         {/* Umbrella CRM - rastreamento e atribuição */}
         <Script
           id="umbrella-crm"
-          src="https://crm-api.umbrellaecosystem.com.br/api/v1/public/t/1653db98-8aee-484d-9985-1cd7c9a6818d.js"
+          src="https://crm-api.umbrellaecosystem.com.br/api/v1/public/t/906cd12d-2130-4a99-ab3f-ed44e1c5f84f.js"
           strategy="afterInteractive"
         />
       </body>
