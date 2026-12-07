@@ -10,6 +10,10 @@ const UMBRELLA_WEBHOOK_URL =
 const SHEET_WEBHOOK_URL =
   'https://script.google.com/macros/s/AKfycbzhbtWJlzQDEH6U9uPRJpCtcyUhahPJbv6QNtR_EW0dKRKxAXWlEMqP0oEX8p7fWwvfvg/exec';
 
+// CRM da Fonil (empresa Fonil Group). Respostas do quiz vão para Observações; UTMs e fbp para Origem da campanha.
+const FONIL_CRM_WEBHOOK_URL =
+  'https://crm.fonilgroup.com.br/api/webhooks/leads/cmpylrvkv000376i6bzhsl1lo';
+
 async function postWebhook(url: string, name: string, payload: Record<string, string>, origin?: string) {
   try {
     const res = await fetch(url, {
@@ -53,6 +57,8 @@ export async function POST(req: NextRequest) {
     const supabaseWebhookUrl = process.env.WEBHOOK_SUPABASE_URL?.trim();
     // Segundo webhook da Umbrella: recebe todos os leads; falhas aqui não bloqueiam o lead.
     const umbrellaExtraWebhookUrl = process.env.WEBHOOK_UMBRELLA_EXTRA_URL?.trim();
+    // CRM da Fonil: recebe todos os leads; falhas aqui não bloqueiam o lead.
+    const fonilWebhookUrl = process.env.WEBHOOK_FONIL_URL?.trim() || FONIL_CRM_WEBHOOK_URL;
 
     const body = await req.json();
     if (typeof body.event_id !== 'string' || !body.event_id.trim()) {
@@ -111,14 +117,21 @@ export async function POST(req: NextRequest) {
     if (payload.url_pagina) umbrellaPayload.landingUrl = payload.url_pagina;
     if (payload.fbc) umbrellaPayload._fbc = payload.fbc;
     if (payload.fbp) umbrellaPayload._fbp = payload.fbp;
+    // No CRM da Fonil, pipeline_stage precisa ser o nome de uma etapa do funil. O nível de ICP do quiz
+    // não é uma etapa: vai como nivel_qualificacao (Observações) e o lead entra na etapa inicial.
+    const { pipeline_stage: nivelQualificacao, ...fonilPayload } = payload;
+    if (nivelQualificacao) fonilPayload.nivel_qualificacao = nivelQualificacao;
     const payloadFor = (url: string) =>
-      url.startsWith('https://crm-api.umbrellaecosystem.com.br/') || url === SHEET_WEBHOOK_URL ? umbrellaPayload : payload;
+      url === fonilWebhookUrl ? fonilPayload
+        : url.startsWith('https://crm-api.umbrellaecosystem.com.br/') || url === SHEET_WEBHOOK_URL ? umbrellaPayload
+          : payload;
 
     const targets = [{ name: 'CRM', url: webhookUrl, payload: payloadFor(webhookUrl) }];
     const secondaryTargets = [
       { name: 'Supabase', url: supabaseWebhookUrl },
       { name: 'Umbrella (2º webhook)', url: umbrellaExtraWebhookUrl },
       { name: 'Planilha', url: SHEET_WEBHOOK_URL },
+      { name: 'CRM Fonil', url: fonilWebhookUrl },
     ];
     for (const { name, url } of secondaryTargets) {
       if (url && !targets.some(t => t.url === url)) targets.push({ name, url, payload: payloadFor(url) });
