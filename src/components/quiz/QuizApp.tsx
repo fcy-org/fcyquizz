@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { type QuizAnswers, type QuizState, INITIAL_ANSWERS } from '@/lib/types';
 import { calculateResult, getQualificationLevel } from '@/lib/scoring';
 import { getUTMParams, generateEventId } from '@/lib/utils';
+import { stepPath } from '@/lib/step-url';
 import { submitLead } from '@/lib/lead-submit';
 import { label, OPERATION_TYPE, SEGMENT, AUDIENCE, REVENUE, WHATSAPP_USAGE, COMMERCIAL_SIZE, CLIENT_SOURCE, MARKETING, TRACK_SALES, REPURCHASE, CAPACITY, OBJECTIVE, RESULT, ROLE } from '@/lib/labels';
 
@@ -43,6 +44,8 @@ export default function QuizApp() {
   const goTo = useCallback((step: number, dir = 1) => {
     setDirection(dir);
     setState(prev => ({ ...prev, currentStep: step }));
+    // A query string é mantida para não perder UTMs e fbclid no meio do quiz.
+    window.history.replaceState(null, '', stepPath(step) + window.location.search);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -101,7 +104,8 @@ export default function QuizApp() {
       event_id: generateEventId(),
       ...state.utmParams,
       ...getUTMParams(),
-      url_pagina: typeof window !== 'undefined' ? window.location.href : '',
+      // Página de entrada, sem o /etapaN da tela atual
+      url_pagina: typeof window !== 'undefined' ? `${window.location.origin}/${window.location.search}` : '',
       dispositivo: typeof window !== 'undefined' ? (window.innerWidth <= 768 ? 'mobile' : 'desktop') : '',
       navegador: typeof window !== 'undefined' ? navigator.userAgent : '',
     };
